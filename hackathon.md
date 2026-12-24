@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-24T21:30:07Z
-- **Last updated:** 2026-12-24T21:30:07Z
+- **Last updated:** 2026-12-24T21:53:30Z
 
 ## Partner evidence
 
@@ -27,3 +27,6 @@ Built the dose log backend. One mutation gives a dose and refuses a second one, 
 
 ### 2026-12-24 - 84b511d
 Added the interface: a blister strip per medicine, a live log, a demo board with a same-instant tap button, and Sentry error reporting (`src/`).
+
+### 2026-12-24 - e6ab38c
+Deployed to Convex static hosting and checked the live app with two separate browsers: a claim and a logged dose appear on the other screen, simultaneous taps log one dose, and a browser error reaches Sentry without the board link. The refusal banner now stays on screen while scrolled (`src/styles.css`).
