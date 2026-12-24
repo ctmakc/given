@@ -56,7 +56,8 @@ footer { padding-block: 40px; color: var(--soft); font-size: 15px; border-top: 1
 .me input { width: 160px; }
 .demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 0; margin-top: 16px; border-block: 1px solid var(--rule); }
 .demo p { max-width: 40em; color: var(--soft); }
-.notice { margin-top: 16px; padding: 14px 18px; border-radius: var(--r); font-weight: 700; color: var(--sheet); animation: rise .35s var(--ease) both; }
+.notice-slot { position: sticky; top: 8px; z-index: 5; }
+.notice { margin-top: 16px; box-shadow: 0 8px 24px #10262b40; padding: 14px 18px; border-radius: var(--r); font-weight: 700; color: var(--sheet); animation: rise .35s var(--ease) both; }
 .notice.good { background: var(--done); }
 .notice.stop { background: var(--late); }
 
