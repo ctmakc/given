@@ -4,6 +4,8 @@
 
 Live: https://famous-swan-677.convex.site (press "Try the demo board", then open the same address on a second screen)
 
+Video, 45 seconds, two phones on one board: [docs/given-demo.mp4](https://cdn.jsdelivr.net/gh/ctmakc/given@main/docs/given-demo.mp4)
+
 ## Why it has to be realtime
 
 The risk is in the seconds between "I'll do it" and writing it down. Two people who each believe the other has not done it will give a second dose.
