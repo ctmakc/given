@@ -4,7 +4,7 @@
 
 Live: https://famous-swan-677.convex.site (press "Try the demo board", then open the same address on a second screen)
 
-Video, 45 seconds, two phones on one board: [docs/given-demo.mp4](https://cdn.jsdelivr.net/gh/ctmakc/given@main/docs/given-demo.mp4)
+Video, 45 seconds, two phones on one board: https://youtu.be/xkCl4NPWVxI (also in [docs/given-demo.mp4](docs/given-demo.mp4))
 
 ## Why it has to be realtime
 
