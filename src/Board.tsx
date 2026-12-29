@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../convex/_generated/api";
+import { handover } from "../convex/lib/handover";
 import { asNeededCheck, localParts, slotState } from "../convex/lib/rules";
 import { explain } from "./App";
 
@@ -31,12 +32,14 @@ export default function Board({ code }: { code: string }) {
   const [name, setName] = useState(() => localStorage.getItem(`given:${code}`) ?? "");
   const [open, setOpen] = useState<Target | null>(null);
   const [notice, setNotice] = useState<{ good: boolean; text: string } | null>(null);
+  const [handing, setHanding] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const claim = useMutation(api.doses.claim);
   const release = useMutation(api.doses.release);
   const give = useMutation(api.doses.give);
   const undo = useMutation(api.doses.undo);
+  const takeShift = useMutation(api.shifts.take);
   const remove = useMutation(api.boards.remove);
 
   if (data === undefined) return <p className="oops">Opening the board…</p>;
@@ -88,6 +91,16 @@ export default function Board({ code }: { code: string }) {
       const r = await give({ code, medId: target.med._id, time: target.time, by: me });
       if (r.ok) setNotice({ good: true, text: `Logged: ${target.med.name}, given by ${me}.` });
       else refused(r);
+    } catch (e) {
+      setNotice({ good: false, text: explain(e) });
+    }
+  }
+
+  async function takeOver() {
+    setHanding(false);
+    try {
+      await takeShift({ code, by: me });
+      setNotice({ good: true, text: `You have the watch now, ${me}. Every other screen shows it.` });
     } catch (e) {
       setNotice({ good: false, text: explain(e) });
     }
@@ -149,6 +162,16 @@ export default function Board({ code }: { code: string }) {
             You are
             <input id="me" value={name} onChange={(e) => saveName(e.target.value)} placeholder={demo ? "You" : "your name"} maxLength={24} />
           </label>
+        </div>
+        <div className="watch">
+          <p>
+            {data.shift
+              ? <><b>{data.shift.by === me ? "You have" : `${data.shift.by} has`} the watch</b> since {clock(data.shift.at, data.tz)}</>
+              : "Nobody has taken the watch yet"}
+          </p>
+          {data.shift?.by !== me || !me
+            ? <button className="secondary" onClick={() => !needName() && setHanding(true)}>Take over</button>
+            : <button className="quiet" onClick={() => setHanding(true)}>See the handover</button>}
         </div>
         {demo && (
           <div className="demo">
@@ -212,6 +235,7 @@ export default function Board({ code }: { code: string }) {
                   <span>
                     {e.kind === "given" && <><b>{e.by}</b> gave {e.med}</>}
                     {e.kind === "blocked" && <><b>{e.by}</b> was stopped on {e.med} ({e.detail})</>}
+                    {e.kind === "shift" && <><b>{e.by}</b> took over {e.detail}</>}
                     {e.kind === "undone" && <><b>{e.by}</b> undid {e.med}, {e.detail}</>}
                   </span>
                 </li>
@@ -229,6 +253,7 @@ export default function Board({ code }: { code: string }) {
         </button>
       </footer>
 
+      {handing && <Handover data={data} now={now} mine={data.shift?.by === me} onTake={takeOver} onClose={() => setHanding(false)} />}
       {open && <Sheet target={open} person={data.person} onGive={() => confirm(open)} onCancel={() => cancel(open)} />}
     </div>
   );
@@ -264,6 +289,40 @@ function Sheet({ target, person, onGive, onCancel }: { target: Target; person: s
       <p className="held-note">Everyone else now sees that you have this one.</p>
       <button className="primary" onClick={onGive}>{person} has taken it</button>
       <button className="quiet" onClick={onCancel}>Not now</button>
+    </dialog>
+  );
+}
+
+function Handover({ data, now, mine, onTake, onClose }: { data: Data; now: number; mine: boolean; onTake: () => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => ref.current?.showModal(), []);
+  // Without a shift to hand over, look back twelve hours.
+  const since = data.shift?.at ?? now - 12 * HOUR;
+  const { day } = localParts(now, data.tz);
+  const h = handover(data.meds, data.doses, since, now, data.tz);
+  return (
+    <dialog ref={ref} className="sheet handover" onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      <h2>{mine ? "Your watch so far" : "Before you take over"}</h2>
+      <h3>Waiting now</h3>
+      {h.waiting.length === 0 ? <p>Nothing. Everything due so far is logged.</p> : (
+        <ul>{h.waiting.map((s) => <li key={s.med + s.time} className={s.state}><time>{s.time}</time> {s.med}, {s.state === "late" ? "late" : "due now"}</li>)}</ul>
+      )}
+      <h3>Given since {clock(since, data.tz)}</h3>
+      {h.given.length === 0 ? <p>Nothing logged.</p> : (
+        <ul>{h.given.map((d) => <li key={d.at + d.med}><time>{clock(d.at, data.tz)}</time> {d.med}, by {d.by}</li>)}</ul>
+      )}
+      <h3>Coming up</h3>
+      <ul>
+        {h.coming.map((c) => (
+          <li key={c.med}>
+            <time>{c.at <= now ? "any time" : clock(c.at, data.tz)}</time>
+            <span>{c.med}{c.left !== null && `, ${c.left} left in 24 hours`}{localParts(c.at, data.tz).day !== day && ", tomorrow"}</span>
+          </li>
+        ))}
+        {h.coming.length === 0 && <li>Nothing more today.</li>}
+      </ul>
+      {!mine && <button className="primary" onClick={onTake}>I have the watch</button>}
+      <button className="quiet" onClick={onClose}>{mine ? "Close" : "Not yet"}</button>
     </dialog>
   );
 }

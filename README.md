@@ -13,6 +13,7 @@ The risk is in the seconds between "I'll do it" and writing it down. Two people 
 - `doses.give` is one Convex mutation. Mutations are serializable transactions, so of two taps sent together exactly one is logged and the other is told who got there first. The demo board has a button that does this.
 - Tapping a dose claims it: every other phone shows "Olena is on it" at once. A scheduled function releases the claim after two minutes.
 - "Only when needed" medicines keep the hours between doses and the 24 h maximum copied from the label, checked on the server with the server's clock.
+- One person has the watch, and every screen shows who. Taking over opens the handover first: what is waiting, what was given on the last watch, what comes next (`convex/shifts.ts`, `convex/lib/handover.ts`).
 - The log shows what was given, what was refused and what was undone.
 
 ## Stack

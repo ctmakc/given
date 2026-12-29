@@ -55,6 +55,7 @@ export const createDemo = mutation({
     };
     await seed(thyroid, "Thyroid tablet", `${day} ${thyroidTime}`, "Olena", Math.min(140, minutes));
     await seed(pain, "Pain relief", "", "Sam", 130);
+    await ctx.db.insert("shifts", { boardId, by: "Olena", at: now - Math.min(150, minutes) * 60_000 });
     return code;
   },
 });
@@ -66,7 +67,7 @@ export const get = query({
     const board = await boardByCode(ctx, code);
     if (!board) return null;
     const boardId = board._id;
-    const [meds, doses, claims, events] = await Promise.all([
+    const [meds, doses, claims, shift, events] = await Promise.all([
       ctx.db.query("meds").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(30),
       ctx.db
         .query("doses")
@@ -74,6 +75,11 @@ export const get = query({
         .order("desc")
         .take(200),
       ctx.db.query("claims").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(30),
+      ctx.db
+        .query("shifts")
+        .withIndex("by_board_at", (q) => q.eq("boardId", boardId))
+        .order("desc")
+        .first(),
       ctx.db
         .query("events")
         .withIndex("by_board_at", (q) => q.eq("boardId", boardId))
@@ -87,6 +93,7 @@ export const get = query({
       meds: meds.filter((m) => !m.archived),
       doses: doses.filter((d) => !d.undone),
       claims,
+      shift,
       events,
     };
   },
@@ -108,6 +115,7 @@ export const purge = internalMutation({
     const rows = [
       ...(await ctx.db.query("events").withIndex("by_board_at", (q) => q.eq("boardId", boardId)).take(200)),
       ...(await ctx.db.query("doses").withIndex("by_board_at", (q) => q.eq("boardId", boardId)).take(200)),
+      ...(await ctx.db.query("shifts").withIndex("by_board_at", (q) => q.eq("boardId", boardId)).take(200)),
       ...(await ctx.db.query("claims").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(200)),
       ...(await ctx.db.query("meds").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(200)),
     ];

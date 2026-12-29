@@ -39,11 +39,17 @@ export default defineSchema({
   })
     .index("by_med_slot", ["medId", "slot"])
     .index("by_board", ["boardId"]),
+  // Who is looking after the person; the newest row is the current shift.
+  shifts: defineTable({
+    boardId: v.id("boards"),
+    by: v.string(),
+    at: v.number(),
+  }).index("by_board_at", ["boardId", "at"]),
   events: defineTable({
     boardId: v.id("boards"),
     at: v.number(),
     by: v.string(),
-    kind: v.union(v.literal("given"), v.literal("blocked"), v.literal("undone")),
+    kind: v.union(v.literal("given"), v.literal("blocked"), v.literal("undone"), v.literal("shift")),
     med: v.string(),
     detail: v.string(),
   }).index("by_board_at", ["boardId", "at"]),

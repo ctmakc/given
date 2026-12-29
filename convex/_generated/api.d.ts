@@ -12,9 +12,11 @@ import type * as boards from "../boards.js";
 import type * as crons from "../crons.js";
 import type * as doses from "../doses.js";
 import type * as helpers from "../helpers.js";
+import type * as lib_handover from "../lib/handover.js";
 import type * as lib_rules from "../lib/rules.js";
 import type * as limits from "../limits.js";
 import type * as meds from "../meds.js";
+import type * as shifts from "../shifts.js";
 
 import type {
   ApiFromModules,
@@ -27,9 +29,11 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   doses: typeof doses;
   helpers: typeof helpers;
+  "lib/handover": typeof lib_handover;
   "lib/rules": typeof lib_rules;
   limits: typeof limits;
   meds: typeof meds;
+  shifts: typeof shifts;
 }>;
 
 /**

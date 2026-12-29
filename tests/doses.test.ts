@@ -3,6 +3,7 @@ import rateLimiter from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../convex/_generated/api";
+import { handover } from "../convex/lib/handover";
 import { asNeededCheck, localParts, slotState } from "../convex/lib/rules";
 import schema from "../convex/schema";
 import { scrub } from "../src/scrub";
@@ -74,11 +75,38 @@ describe("one dose, however many phones", () => {
     await expect(t.mutation(api.doses.give, { code: other, medId: morning, time: "08:00", by: "X" })).rejects.toThrow();
   });
 
+  test("taking over changes the watch for everyone, once, and is logged", async () => {
+    const { t, code } = await setup();
+    await t.mutation(api.shifts.take, { code, by: "Olena" });
+    vi.setSystemTime(NOON + 60_000);
+    await t.mutation(api.shifts.take, { code, by: "Sam" });
+    await t.mutation(api.shifts.take, { code, by: "Sam" });
+    const board = (await t.query(api.boards.get, { code, since: 0 }))!;
+    expect(board.shift).toMatchObject({ by: "Sam", at: NOON + 60_000 });
+    expect(board.events.map((e) => e.detail)).toEqual(["from Olena", ""]);
+  });
+
+  test("the handover lists what waits, what was given on this watch and what is next", async () => {
+    const { t, code, pain } = await setup();
+    await t.mutation(api.doses.give, { code, medId: pain, time: "", by: "Olena" });
+    const board = (await t.query(api.boards.get, { code, since: 0 }))!;
+    const at = board.doses[0].at;
+    const h = handover(board.meds, board.doses, at, at, board.tz);
+    expect(h.waiting).toEqual([{ med: "Morning", time: "08:00", state: "late" }]);
+    expect(h.given).toEqual([{ med: "Pain", by: "Olena", at }]);
+    expect(h.coming).toEqual([
+      { med: "Pain", at: at + 6 * 3600_000, left: 1 },
+      { med: "Morning", at: at + 8 * 3600_000, left: null },
+    ]);
+    expect(handover(board.meds, board.doses, at + 1, at, board.tz).given).toEqual([]);
+  });
+
   test("deleting a board removes its rows", async () => {
     const { t, code } = await setup();
+    await t.mutation(api.shifts.take, { code, by: "Sam" });
     await t.mutation(api.boards.remove, { code });
     await t.finishAllScheduledFunctions(vi.runAllTimers);
-    const left = await t.run(async (ctx) => [...(await ctx.db.query("boards").collect()), ...(await ctx.db.query("meds").collect())]);
+    const left = await t.run(async (ctx) => [...(await ctx.db.query("boards").collect()), ...(await ctx.db.query("meds").collect()), ...(await ctx.db.query("shifts").collect())]);
     expect(left).toHaveLength(0);
   });
 

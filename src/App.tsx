@@ -93,6 +93,7 @@ function Landing() {
           <dl>
             <div><dt>Log the same dose twice</dt><dd>The second phone is told who already gave it, and when.</dd></div>
             <div><dt>Let two people reach for the bottle</dt><dd>Tap a dose and it shows as yours on every other screen for two minutes.</dd></div>
+            <div><dt>Change hands in silence</dt><dd>Whoever takes over first reads what was given, what is waiting and what comes next. Every screen shows who has the watch.</dd></div>
             <div><dt>Allow an "as needed" dose too soon</dt><dd>You copy the hours and the daily maximum from the label. The server keeps count.</dd></div>
           </dl>
         </section>
